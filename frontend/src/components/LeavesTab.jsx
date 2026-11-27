@@ -145,7 +145,7 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
 
       {/* Requests Table */}
       <div>
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400">Leave Requests</h3>
           <div className="flex flex-wrap gap-1.5">
             {['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(s => (
@@ -184,12 +184,12 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50">
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Member</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Leave Type</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Period</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Days</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Leave Type</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Period</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Days</th>
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Reason</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Status</th>
-                  <th className="py-3 px-4 text-xs font-medium text-stone-500 text-right">Actions</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Status</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-50">
@@ -214,13 +214,13 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <span className="text-xs font-medium text-teal-800">
                           {leave.leaveType?.name || 'Annual Vacation'}
                         </span>
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <div className="text-xs font-medium text-stone-800">
                           {formatFullDate(leave.startDate)}
                         </div>
@@ -229,7 +229,7 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <div className="text-sm font-bold text-stone-800">{leave.daysCount ?? days}</div>
                         <div className="text-xs text-stone-400">{days === 1 ? 'day' : 'days'}</div>
                       </td>
@@ -245,11 +245,11 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                         )}
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <StatusPill status={leave.status} />
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4">
                         {leave.status === 'PENDING' && (
                           <div className="inline-flex items-center gap-2">
                             {isManagerOrAdmin && (

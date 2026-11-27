@@ -125,12 +125,12 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50">
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Blocker</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Type</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Severity</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Type</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Severity</th>
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Linked Task</th>
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Reported By</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Status</th>
-                  <th className="py-3 px-4 text-xs font-medium text-stone-500 text-right">Resolution</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Status</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Resolution</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-50">
@@ -149,11 +149,11 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                         <div className="text-xs text-stone-400 mt-1">{formatRelativeTime(issue.createdAt)}</div>
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <span className="text-xs font-mono uppercase text-stone-500 tracking-wide">{(issue.type || 'OPERATIONAL').replace('_', ' ')}</span>
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <SeverityBadge severity={issue.severity} />
                       </td>
 
@@ -179,11 +179,11 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <StatusPill status={issue.status} />
                       </td>
 
-                      <td className="py-3.5 px-4 text-right">
+                      <td className="py-3.5 px-4">
                         <div className="inline-flex items-center gap-1.5">
                           {/* OPEN: anyone can triage (move to IN_REVIEW), managers can assign */}
                           {issue.status === 'OPEN' && (isCreator || isManagerOrAdmin) && (

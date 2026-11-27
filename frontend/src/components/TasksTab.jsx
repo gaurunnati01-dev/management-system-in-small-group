@@ -661,12 +661,12 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
               <thead>
                 <tr className="border-b border-stone-200 bg-stone-50">
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Task</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Priority</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Status</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Priority</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Status</th>
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Assigned To</th>
                   <th className="py-3 px-4 text-xs font-medium text-stone-500">Assigned By</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Due</th>
-                  <th className="py-3 px-3 text-xs font-medium text-stone-500 text-right">Actions</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Due</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-stone-50">
@@ -689,11 +689,11 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
                         )}
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <PriorityBadge priority={task.priority} />
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <StatusPill status={task.status} overdue={task.isOverdue} />
                       </td>
 
@@ -705,14 +705,14 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
                         <UserChip user={task.creator} label="—" />
                       </td>
 
-                      <td className="py-3.5 px-3">
+                      <td className="py-3.5 px-4">
                         <div className={`text-xs font-medium ${task.isOverdue ? 'text-red-600' : 'text-stone-700'}`}>
                           {task.dueDate ? formatFullDate(task.dueDate) : <span className="text-stone-400">Open</span>}
                         </div>
                         <div className="text-xs text-stone-400 mt-0.5">{formatRelativeTime(task.createdAt)}</div>
                       </td>
 
-                      <td className="py-3.5 px-3 text-right" onClick={e => e.stopPropagation()}>
+                      <td className="py-3.5 px-4" onClick={e => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1.5">
                           {/* Quick inline transitions */}
                           {task.status === 'ASSIGNED' && isAssignedToMe && (
