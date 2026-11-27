@@ -1,0 +1,620 @@
+import React, { useState, useEffect } from 'react';
+import { api } from '../api';
+import { formatRelativeTime, formatFullDate, getAvatarColors, getInitials } from '../utils/humanize';
+
+// ─── Helper: Status pill ────────────────────────────────────────────────────
+function StatusPill({ status, overdue }) {
+  const map = {
+    DRAFT:       'bg-stone-100 text-stone-600 border-stone-200',
+    ASSIGNED:    'bg-sky-50 text-sky-700 border-sky-200',
+    IN_PROGRESS: 'bg-amber-50 text-amber-700 border-amber-200',
+    SUBMITTED:   'bg-violet-50 text-violet-700 border-violet-200',
+    COMPLETED:   'bg-emerald-50 text-emerald-700 border-emerald-200',
+    CANCELLED:   'bg-red-50 text-red-500 border-red-200',
+  };
+  const labels = {
+    DRAFT: 'Draft', ASSIGNED: 'Assigned', IN_PROGRESS: 'In Progress',
+    SUBMITTED: 'In Review', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
+  };
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${overdue ? 'bg-red-50 text-red-700 border-red-300' : (map[status] || 'bg-gray-100 text-gray-600 border-gray-200')}`}>
+      {overdue ? '⚠ Overdue' : (labels[status] || status)}
+    </span>
+  );
+}
+
+// ─── Helper: Priority badge ─────────────────────────────────────────────────
+function PriorityBadge({ priority }) {
+  const map = {
+    LOW:    'text-stone-500 bg-stone-50 border-stone-200',
+    MED:    'text-blue-700 bg-blue-50 border-blue-200',
+    HIGH:   'text-orange-700 bg-orange-50 border-orange-200',
+    URGENT: 'text-red-700 bg-red-50 border-red-300 font-bold',
+  };
+  return (
+    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${map[priority] || 'text-gray-600 bg-gray-50 border-gray-200'}`}>
+      {priority}
+    </span>
+  );
+}
+
+// ─── Avatar with name ───────────────────────────────────────────────────────
+function UserChip({ user, label }) {
+  if (!user) return <span className="text-xs text-stone-400 italic">{label || 'Unassigned'}</span>;
+  const colors = getAvatarColors(user.name);
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`h-6 w-6 rounded-full ${colors.bg} ${colors.text} flex items-center justify-center text-[10px] font-bold flex-shrink-0`}>
+        {getInitials(user.name)}
+      </div>
+      <span className="text-xs font-medium text-stone-800 truncate max-w-[100px]">{user.name}</span>
+    </div>
+  );
+}
+
+// ─── Task Detail Modal ──────────────────────────────────────────────────────
+function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTransition }) {
+  const [task, setTask] = useState(initialTask);
+  const [loadingDetails, setLoadingDetails] = useState(true);
+  const [feedbackNote, setFeedbackNote] = useState('');
+  const [action, setAction] = useState(null); // 'rework' | 'submit' | 'assign' | null
+  const [assigneeId, setAssigneeId] = useState(initialTask.assigneeId || '');
+
+  useEffect(() => {
+    let active = true;
+    setLoadingDetails(true);
+    api.request(`/tasks/${initialTask.id}`)
+      .then((res) => {
+        if (active && res?.data) {
+          setTask(res.data);
+          setAssigneeId(res.data.assigneeId || '');
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingDetails(false);
+      });
+    return () => { active = false; };
+  }, [initialTask.id]);
+
+  const isManagerOrAdmin = currentUser?.role === 'Manager' || currentUser?.role === 'Admin';
+  const isAssignedToMe = task.assigneeId === currentUser?.id;
+
+  const doTransition = async (to, extra = {}) => {
+    await onTransition(task.id, { to, ...extra });
+    onClose();
+  };
+
+  const latestNote = task.workNote || task.events?.slice().reverse().find((e) => e.note)?.note;
+
+  return (
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+      <div className="bg-white rounded-2xl border border-stone-200 max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+        {/* Header */}
+        <div className="p-6 border-b border-stone-100 flex items-start justify-between gap-4">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-wrap mb-2">
+              <PriorityBadge priority={task.priority} />
+              <StatusPill status={task.status} overdue={task.isOverdue} />
+              <span className="text-xs text-stone-400 font-mono">Task #{task.id}</span>
+            </div>
+            <h2 className="font-serif text-xl font-semibold text-stone-900 leading-snug">{task.title}</h2>
+          </div>
+          <button onClick={onClose} className="w-8 h-8 rounded-full flex items-center justify-center text-stone-400 hover:bg-stone-100 flex-shrink-0">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {/* Description */}
+          <div>
+            <div className="text-xs font-medium text-stone-500 mb-1.5">Description</div>
+            <p className="text-sm text-stone-700 leading-relaxed whitespace-pre-wrap">
+              {task.description || <span className="text-stone-400 italic">No description provided.</span>}
+            </p>
+          </div>
+
+          {/* Key Details Grid */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 bg-stone-50 p-4 rounded-xl border border-stone-200/70">
+            <div>
+              <div className="text-xs font-medium text-stone-500 mb-1">Assigned To</div>
+              <UserChip user={task.assignee} label="Unassigned" />
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500 mb-1">Assigned By</div>
+              <UserChip user={task.creator} label="Unknown" />
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500 mb-1">Department</div>
+              <span className="text-sm text-stone-800">{task.department?.name || 'General'}</span>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500 mb-1">Due Date</div>
+              <span className={`text-sm font-medium ${task.isOverdue ? 'text-red-600' : 'text-stone-800'}`}>
+                {task.dueDate ? formatFullDate(task.dueDate) : 'Open deadline'}
+              </span>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500 mb-1">Created</div>
+              <span className="text-sm text-stone-800">{formatFullDate(task.createdAt)}</span>
+            </div>
+            <div>
+              <div className="text-xs font-medium text-stone-500 mb-1">Revision</div>
+              <span className="text-sm text-stone-800">v{task.version || 1}</span>
+            </div>
+          </div>
+
+          {/* Work / Feedback Note */}
+          {latestNote && (
+            <div className="bg-violet-50 border border-violet-200 rounded-xl p-4">
+              <div className="text-xs font-medium text-violet-700 mb-1">Latest Work / Feedback Note</div>
+              <p className="text-sm text-violet-900 leading-relaxed">{latestNote}</p>
+            </div>
+          )}
+
+          {/* Event History */}
+          <div>
+            <div className="text-xs font-medium text-stone-500 mb-3">Activity Timeline</div>
+            {loadingDetails ? (
+              <div className="text-xs text-stone-400">Loading activity history...</div>
+            ) : task.events && task.events.length > 0 ? (
+              <div className="space-y-3">
+                {task.events.slice().reverse().map((ev, i) => (
+                  <div key={ev.id || i} className="flex gap-3">
+                    <div className="flex flex-col items-center">
+                      <div className="w-2 h-2 rounded-full bg-teal-600 mt-1.5 flex-shrink-0" />
+                      {i < task.events.length - 1 && <div className="w-px flex-1 bg-stone-200 mt-1" />}
+                    </div>
+                    <div className="pb-2">
+                      <div className="text-sm text-stone-800 font-medium">
+                        {ev.fromValue && ev.toValue
+                          ? `${ev.fromValue} → ${ev.toValue}`
+                          : (ev.type || 'Updated').replace(/_/g, ' ')}
+                      </div>
+                      {ev.note && <div className="text-xs text-stone-600 mt-0.5">{ev.note}</div>}
+                      <div className="text-xs text-stone-400 mt-0.5">
+                        {ev.actor?.name || 'System'} · {formatRelativeTime(ev.createdAt)}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-xs text-stone-400 italic">No workflow transitions recorded yet.</div>
+            )}
+          </div>
+
+          {/* Action panels — inline forms */}
+          {action === 'submit' && (
+            <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-violet-700">Submit for Review</div>
+              <p className="text-[11px] text-violet-600">Summarise what was completed and where deliverables are located.</p>
+              <textarea
+                rows={3}
+                required
+                placeholder="e.g. All tests passing; PR merged to staging. Report uploaded to Documents hub."
+                value={feedbackNote}
+                onChange={e => setFeedbackNote(e.target.value)}
+                className="w-full bg-white border border-violet-300 rounded-lg px-3 py-2 text-xs text-stone-800 focus:ring-2 focus:ring-violet-500 resize-none"
+              />
+              <div className="flex gap-2 justify-end">
+                <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
+                <button
+                  onClick={() => { if (feedbackNote.trim()) doTransition('SUBMITTED', { workNote: feedbackNote }); }}
+                  className="px-3 py-1.5 text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg"
+                >
+                  Submit for Review
+                </button>
+              </div>
+            </div>
+          )}
+
+          {action === 'rework' && isManagerOrAdmin && (
+            <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-orange-700">Request Rework</div>
+              <p className="text-[11px] text-orange-600">Describe what needs to be revised before this task can be approved.</p>
+              <textarea
+                rows={3}
+                required
+                placeholder="e.g. The test coverage for edge cases is missing. Please add tests for null inputs."
+                value={feedbackNote}
+                onChange={e => setFeedbackNote(e.target.value)}
+                className="w-full bg-white border border-orange-300 rounded-lg px-3 py-2 text-xs text-stone-800 focus:ring-2 focus:ring-orange-500 resize-none"
+              />
+              <div className="flex gap-2 justify-end">
+                <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
+                <button
+                  onClick={() => { if (feedbackNote.trim()) doTransition('IN_PROGRESS', { workNote: feedbackNote }); }}
+                  className="px-3 py-1.5 text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white rounded-lg"
+                >
+                  Send Back for Rework
+                </button>
+              </div>
+            </div>
+          )}
+
+          {action === 'assign' && isManagerOrAdmin && (
+            <div className="bg-sky-50 border border-sky-200 rounded-xl p-4 space-y-3">
+              <div className="text-xs font-semibold text-sky-700">Assign Task</div>
+              <select
+                value={assigneeId}
+                onChange={e => setAssigneeId(e.target.value)}
+                className="w-full bg-white border border-sky-300 rounded-lg px-3 py-2 text-xs text-stone-800 focus:ring-2 focus:ring-sky-500"
+              >
+                <option value="">Select team member</option>
+                {users.map(u => (
+                  <option key={u.id} value={u.id}>
+                    {u.name} · {u.role} ({u.department?.name || 'General'})
+                  </option>
+                ))}
+              </select>
+              <div className="flex gap-2 justify-end">
+                <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
+                <button
+                  onClick={() => { if (assigneeId) doTransition('ASSIGNED', { assigneeId: parseInt(assigneeId, 10) }); }}
+                  className="px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg"
+                >
+                  Assign
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer — Workflow Actions */}
+        <div className="p-4 border-t border-stone-100 bg-stone-50 rounded-b-2xl flex flex-wrap gap-2 justify-end">
+          {/* Staff actions */}
+          {task.status === 'ASSIGNED' && isAssignedToMe && (
+            <button onClick={() => doTransition('IN_PROGRESS')} className="px-3.5 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200">
+              Start Work
+            </button>
+          )}
+          {task.status === 'IN_PROGRESS' && (isAssignedToMe || isManagerOrAdmin) && action !== 'submit' && (
+            <button onClick={() => { setAction('submit'); setFeedbackNote(''); }} className="px-3.5 py-2 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200">
+              Submit for Review
+            </button>
+          )}
+
+          {/* Manager / Admin actions */}
+          {task.status === 'DRAFT' && isManagerOrAdmin && action !== 'assign' && (
+            <button onClick={() => setAction('assign')} className="px-3.5 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200">
+              Assign Task
+            </button>
+          )}
+          {task.status === 'SUBMITTED' && isManagerOrAdmin && (
+            <>
+              <button
+                onClick={() => { setAction('rework'); setFeedbackNote(''); }}
+                className="px-3.5 py-2 text-xs font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg border border-orange-200"
+              >
+                Request Rework
+              </button>
+              <button
+                onClick={() => doTransition('COMPLETED')}
+                className="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200"
+              >
+                Approve & Complete
+              </button>
+            </>
+          )}
+          {['DRAFT', 'ASSIGNED', 'IN_PROGRESS'].includes(task.status) && isManagerOrAdmin && (
+            <button onClick={() => doTransition('CANCELLED')} className="px-3.5 py-2 text-xs text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg border border-stone-200 hover:border-red-200">
+              Cancel Task
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main: TasksTab ─────────────────────────────────────────────────────────
+export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTransitionTask }) {
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [filterPriority, setFilterPriority] = useState('ALL');
+  const [filterStatus, setFilterStatus] = useState('ALL');
+
+  // Create form
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [priority, setPriority] = useState('MED');
+  const [dueDate, setDueDate] = useState('');
+  const [assigneeId, setAssigneeId] = useState('');
+
+  const canCreateTask = currentUser?.role === 'Admin' || currentUser?.role === 'Manager';
+  const isManagerOrAdmin = currentUser?.role === 'Manager' || currentUser?.role === 'Admin';
+
+  const filteredTasks = tasks.filter(t => {
+    if (filterPriority !== 'ALL' && t.priority !== filterPriority) return false;
+    if (filterStatus !== 'ALL' && t.status !== filterStatus) return false;
+    return true;
+  });
+
+  const handleCreate = async (e) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    await onCreateTask({ title, description, priority, dueDate: dueDate || null, assigneeId: assigneeId ? parseInt(assigneeId, 10) : null });
+    setTitle(''); setDescription(''); setPriority('MED'); setDueDate(''); setAssigneeId('');
+    setShowCreateModal(false);
+  };
+
+  const handleTransition = async (taskId, body) => {
+    await onTransitionTask(taskId, body);
+    setSelectedTask(null);
+  };
+
+  const statusCounts = tasks.reduce((acc, t) => {
+    acc[t.status] = (acc[t.status] || 0) + 1;
+    return acc;
+  }, {});
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
+        <div>
+          <h2 className="text-2xl font-serif font-semibold text-stone-900">Tasks & Delegation</h2>
+          <p className="text-sm text-stone-500 mt-1">Track assignments from creation through review and final approval.</p>
+        </div>
+        {canCreateTask && (
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-2 bg-teal-800 hover:bg-teal-900 text-white text-sm font-medium px-4 py-2 rounded-lg shadow-sm transition-colors"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            New Task
+          </button>
+        )}
+      </div>
+
+      {/* Quick Stats */}
+      {tasks.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {[
+            { label: 'In Progress', key: 'IN_PROGRESS', color: 'text-amber-700 bg-amber-50 border-amber-200' },
+            { label: 'In Review', key: 'SUBMITTED', color: 'text-violet-700 bg-violet-50 border-violet-200' },
+            { label: 'Completed', key: 'COMPLETED', color: 'text-emerald-700 bg-emerald-50 border-emerald-200' },
+            { label: 'Overdue', key: '_overdue', color: 'text-red-700 bg-red-50 border-red-200' },
+          ].map(({ label, key, color }) => {
+            const count = key === '_overdue' ? tasks.filter(t => t.isOverdue).length : (statusCounts[key] || 0);
+            if (!count) return null;
+            return (
+              <span key={key} className={`text-xs font-semibold px-3 py-1.5 rounded-full border ${color}`}>
+                {count} {label}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Filter Bar */}
+      <div className="flex flex-wrap gap-2 items-center">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
+        {['ALL', 'DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED'].map(s => (
+          <button
+            key={s}
+            onClick={() => setFilterStatus(s)}
+            className={`px-3 py-1 text-[11px] font-semibold rounded-full border transition-colors ${
+              filterStatus === s ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
+            }`}
+          >
+            {s === 'ALL' ? 'All' : s === 'IN_PROGRESS' ? 'In Progress' : s === 'SUBMITTED' ? 'In Review' : s.charAt(0) + s.slice(1).toLowerCase()}
+            {s !== 'ALL' && statusCounts[s] ? <span className="ml-1 opacity-60">({statusCounts[s]})</span> : null}
+          </button>
+        ))}
+        <select
+          value={filterPriority}
+          onChange={e => setFilterPriority(e.target.value)}
+          className="ml-auto text-xs bg-white border border-stone-200 rounded-lg px-2.5 py-1.5 text-stone-700 focus:ring-1 focus:ring-teal-600"
+        >
+          <option value="ALL">All Priorities</option>
+          <option value="URGENT">Urgent</option>
+          <option value="HIGH">High</option>
+          <option value="MED">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+      </div>
+
+      {/* Task Table */}
+      <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">
+        {filteredTasks.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center px-4">
+            <div className="w-12 h-12 rounded-full bg-stone-100 flex items-center justify-center mb-4">
+              <svg className="w-6 h-6 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+              </svg>
+            </div>
+            <p className="text-sm font-serif font-semibold text-stone-700">No tasks found</p>
+            <p className="text-xs text-stone-400 mt-1 max-w-xs">
+              {filterStatus === 'ALL' && filterPriority === 'ALL'
+                ? 'No tasks have been created yet. Create the first task to start delegating work.'
+                : 'Try adjusting the filters to see more results.'}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-stone-200 bg-stone-50">
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Task</th>
+                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Priority</th>
+                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Status</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Assigned To</th>
+                  <th className="py-3 px-4 text-xs font-medium text-stone-500">Assigned By</th>
+                  <th className="py-3 px-3 text-xs font-medium text-stone-500">Due</th>
+                  <th className="py-3 px-3 text-xs font-medium text-stone-500 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-50">
+                {filteredTasks.map(task => {
+                  const isAssignedToMe = task.assigneeId === currentUser?.id;
+                  const isCreatedByMe = task.creatorId === currentUser?.id;
+
+                  return (
+                    <tr
+                      key={task.id}
+                      onClick={() => setSelectedTask(task)}
+                      className="hover:bg-stone-50 cursor-pointer transition-colors group"
+                    >
+                      <td className="py-3.5 px-4 max-w-xs">
+                        <div className="text-sm font-medium text-stone-900 group-hover:text-teal-800 transition-colors leading-snug line-clamp-1">
+                          {task.title}
+                        </div>
+                        {task.description && (
+                          <div className="text-xs text-stone-500 line-clamp-1 mt-0.5">{task.description}</div>
+                        )}
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <PriorityBadge priority={task.priority} />
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <StatusPill status={task.status} overdue={task.isOverdue} />
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <UserChip user={task.assignee} label="Unassigned" />
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <UserChip user={task.creator} label="—" />
+                      </td>
+
+                      <td className="py-3.5 px-3">
+                        <div className={`text-xs font-medium ${task.isOverdue ? 'text-red-600' : 'text-stone-700'}`}>
+                          {task.dueDate ? formatFullDate(task.dueDate) : <span className="text-stone-400">Open</span>}
+                        </div>
+                        <div className="text-xs text-stone-400 mt-0.5">{formatRelativeTime(task.createdAt)}</div>
+                      </td>
+
+                      <td className="py-3.5 px-3 text-right" onClick={e => e.stopPropagation()}>
+                        <div className="inline-flex items-center gap-1.5">
+                          {/* Quick inline transitions */}
+                          {task.status === 'ASSIGNED' && isAssignedToMe && (
+                            <button
+                              onClick={() => onTransitionTask(task.id, { to: 'IN_PROGRESS' })}
+                              className="px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200"
+                            >
+                              Start
+                            </button>
+                          )}
+                          {task.status === 'SUBMITTED' && isManagerOrAdmin && (
+                            <button
+                              onClick={() => onTransitionTask(task.id, { to: 'COMPLETED' })}
+                              className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200"
+                            >
+                              Approve
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setSelectedTask(task)}
+                            className="px-2.5 py-1 text-[11px] font-semibold text-stone-500 bg-stone-100 hover:bg-stone-200 rounded-lg border border-stone-200"
+                          >
+                            Details →
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Task Detail Modal */}
+      {selectedTask && (
+        <TaskDetailModal
+          task={selectedTask}
+          users={users}
+          currentUser={currentUser}
+          onClose={() => setSelectedTask(null)}
+          onTransition={handleTransition}
+        />
+      )}
+
+      {/* Modal: Create Task */}
+      {showCreateModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-2xl border border-stone-200 max-w-lg w-full shadow-2xl">
+            <div className="p-6 border-b border-stone-100">
+              <div className="flex justify-between items-center">
+                <h3 className="font-serif text-lg font-bold text-stone-900">Create Delegation Task</h3>
+                <button onClick={() => setShowCreateModal(false)} className="w-8 h-8 flex items-center justify-center rounded-full text-stone-400 hover:bg-stone-100">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+              <p className="text-xs text-stone-400 mt-1">The task enters DRAFT state; assign it to a team member to activate it.</p>
+            </div>
+
+            <form onSubmit={handleCreate} className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5">Task Title *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Conduct Q4 Client Audit"
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 text-sm text-stone-800 focus:ring-2 focus:ring-teal-600 focus:border-transparent"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5">Description & Deliverables</label>
+                <textarea
+                  rows={3}
+                  placeholder="Specific requirements, checklist items, or scope guidelines..."
+                  value={description}
+                  onChange={e => setDescription(e.target.value)}
+                  className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 text-sm text-stone-800 focus:ring-2 focus:ring-teal-600 focus:border-transparent resize-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1.5">Priority</label>
+                  <select value={priority} onChange={e => setPriority(e.target.value)} className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 text-xs text-stone-800 focus:ring-2 focus:ring-teal-600">
+                    <option value="LOW">Low</option>
+                    <option value="MED">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-stone-600 mb-1.5">Target Completion</label>
+                  <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 text-xs text-stone-800 focus:ring-2 focus:ring-teal-600" />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-stone-600 mb-1.5">Initial Assignee <span className="font-normal text-stone-400">(optional)</span></label>
+                <select value={assigneeId} onChange={e => setAssigneeId(e.target.value)} className="w-full bg-stone-50 border border-stone-200 rounded-lg px-3 py-2.5 text-xs text-stone-800 focus:ring-2 focus:ring-teal-600">
+                  <option value="">Leave in DRAFT for now</option>
+                  {users.map(u => (
+                    <option key={u.id} value={u.id}>{u.name} · {u.role} · {u.department?.name || 'General'}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button type="button" onClick={() => setShowCreateModal(false)} className="px-4 py-2 text-xs font-medium text-stone-500 hover:bg-stone-50 rounded-lg border border-stone-200">Cancel</button>
+                <button type="submit" className="px-4 py-2 text-xs font-semibold bg-teal-800 hover:bg-teal-900 text-white rounded-lg shadow-sm">Publish Task</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

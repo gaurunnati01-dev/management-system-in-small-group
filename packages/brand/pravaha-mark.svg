@@ -1,0 +1,25 @@
+<svg viewBox="0 0 200 100" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pravāha">
+  <title>Pravāha</title>
+  <g fill="none" stroke="#1A4D4F" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Top: steady flow -->
+    <path d="M 20 32 Q 80 29.5, 140 35.5" />
+    <!-- Middle: organic P-bowl dip -->
+    <path d="M 20 50 C 44 50.5, 54 61, 70 62.5 C 87 64, 96 45, 113 43.5 Q 128 43.2, 140 39.5" />
+    <!-- Bottom: rising merge -->
+    <path d="M 20 70 C 55 68.5, 86 58, 116 50 Q 130 45, 140 41.5" />
+  </g>
+  <!-- Convergent upward arrow: amber, slightly thicker, hand-drawn -->
+  <g fill="none" stroke="#E9A93D" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 140 40 Q 156 32, 172 23" />
+    <path d="M 162 20 L 174 22 L 170 33" />
+  </g>
+  <!-- Micro-grain: invisible at a glance, breaks machine-perfect symmetry -->
+  <g fill="#1A4D4F" opacity="0.08">
+    <circle cx="48" cy="31" r="0.5"/>
+    <circle cx="78" cy="29" r="0.4"/>
+    <circle cx="112" cy="34" r="0.4"/>
+    <circle cx="58" cy="60" r="0.4"/>
+    <circle cx="95" cy="55" r="0.4"/>
+    <circle cx="72" cy="67" r="0.4"/>
+  </g>
+</svg>

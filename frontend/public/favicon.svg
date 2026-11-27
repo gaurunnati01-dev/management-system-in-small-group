@@ -1,0 +1,14 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#FAF6F0"/>
+  <g transform="translate(8, 12) scale(0.24)">
+    <g fill="none" stroke="#1A4D4F" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 20 32 Q 80 29.5, 140 35.5" />
+      <path d="M 20 50 C 44 50.5, 54 61, 70 62.5 C 87 64, 96 45, 113 43.5 Q 128 43.2, 140 39.5" />
+      <path d="M 20 70 C 55 68.5, 86 58, 116 50 Q 130 45, 140 41.5" />
+    </g>
+    <g fill="none" stroke="#E9A93D" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M 140 40 Q 156 32, 172 23" />
+      <path d="M 162 20 L 174 22 L 170 33" />
+    </g>
+  </g>
+</svg>
