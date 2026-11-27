@@ -86,14 +86,14 @@ export default function DirectoryTab({ users, currentUser }) {
 
               <div className="mt-4 pt-3 border-t border-[#EAE3D7] flex items-center justify-between text-xs">
                 <div>
-                  <span className="text-[11px] text-[#71717A]">Department</span>
+                  <span className="text-xs text-[#71717A]">Department</span>
                   <div className="font-medium text-[#1F2421]">
                     {user.department?.name || 'General Operations'}
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <span className="text-[11px] text-[#71717A]">Role</span>
+                  <span className="text-xs text-[#71717A]">Role</span>
                   <div className="font-semibold text-[#1A4D4F]">{user.role}</div>
                 </div>
               </div>

@@ -33,7 +33,7 @@ export default function Navbar({
                 <span className="font-serif text-xl font-bold text-[#1F2421] tracking-tight">
                   Pravāha
                 </span>
-                <span className="text-[10px] font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#E8F0EE] text-[#1A4D4F] border border-[#CCDCDA]">
+                <span className="text-xs font-semibold tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#E8F0EE] text-[#1A4D4F] border border-[#CCDCDA]">
                   Operational Core
                 </span>
               </div>
@@ -64,11 +64,11 @@ export default function Navbar({
               <div className="hidden md:block text-left">
                 <div className="text-xs font-semibold text-[#1F2421] flex items-center gap-1.5">
                   {currentUser?.name}
-                  <span className="text-[10px] font-medium text-[#1A4D4F] bg-[#E8F0EE] px-1.5 py-0.2 rounded border border-[#CCDCDA]">
+                  <span className="text-xs font-medium text-[#1A4D4F] bg-[#E8F0EE] px-1.5 py-0.2 rounded border border-[#CCDCDA]">
                     {currentUser?.role}
                   </span>
                 </div>
-                <div className="text-[11px] text-[#71717A]">{currentUser?.email}</div>
+                <div className="text-xs text-[#71717A]">{currentUser?.email}</div>
               </div>
 
               <button

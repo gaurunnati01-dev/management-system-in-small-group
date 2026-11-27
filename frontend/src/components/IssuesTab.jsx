@@ -9,7 +9,7 @@ function SeverityBadge({ severity }) {
     CRITICAL: 'text-red-700 bg-red-50 border-red-300 font-bold',
   };
   return (
-    <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wide border inline-block ${map[severity] || ''}`}>
+    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold uppercase tracking-wide border inline-block ${map[severity] || ''}`}>
       {severity}
     </span>
   );
@@ -26,7 +26,7 @@ function StatusPill({ status }) {
   };
   const labels = { OPEN: 'Open', IN_REVIEW: 'In Triage', RESOLVED: 'Resolved', ASSIGNED: 'Assigned', CLOSED: 'Closed', ESCALATED: 'Escalated' };
   return (
-    <span className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border inline-block ${map[status] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
+    <span className={`px-2.5 py-1 rounded-full text-xs font-semibold border inline-block ${map[status] || 'bg-gray-100 text-gray-600 border-gray-200'}`}>
       {labels[status] || status}
     </span>
   );
@@ -89,12 +89,12 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
 
       {/* Status filter tabs */}
       <div className="flex flex-wrap gap-2 items-center">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
         {['ALL', 'OPEN', 'IN_REVIEW', 'RESOLVED', 'CLOSED'].map(s => (
           <button
             key={s}
             onClick={() => setFilterStatus(s)}
-            className={`px-3 py-1 text-[11px] font-semibold rounded-full border transition-colors ${
+            className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
               filterStatus === s ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
             }`}
           >
@@ -144,13 +144,13 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                       <td className="py-3.5 px-4 max-w-xs">
                         <div className="text-sm font-semibold text-stone-900 leading-snug line-clamp-1">{issue.title}</div>
                         {issue.description && (
-                          <div className="text-[11px] text-stone-400 line-clamp-1 mt-0.5">{issue.description}</div>
+                          <div className="text-xs text-stone-400 line-clamp-1 mt-0.5">{issue.description}</div>
                         )}
-                        <div className="text-[10px] text-stone-400 mt-1">{formatRelativeTime(issue.createdAt)}</div>
+                        <div className="text-xs text-stone-400 mt-1">{formatRelativeTime(issue.createdAt)}</div>
                       </td>
 
                       <td className="py-3.5 px-3">
-                        <span className="text-[10px] font-mono uppercase text-stone-500 tracking-wide">{(issue.type || 'OPERATIONAL').replace('_', ' ')}</span>
+                        <span className="text-xs font-mono uppercase text-stone-500 tracking-wide">{(issue.type || 'OPERATIONAL').replace('_', ' ')}</span>
                       </td>
 
                       <td className="py-3.5 px-3">
@@ -163,7 +163,7 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                             <div className="text-xs font-medium text-teal-700 hover:underline cursor-default">
                               #{issue.linkedTask.id}
                             </div>
-                            <div className="text-[10px] text-stone-400 line-clamp-1">{issue.linkedTask.title}</div>
+                            <div className="text-xs text-stone-400 line-clamp-1">{issue.linkedTask.title}</div>
                           </div>
                         ) : (
                           <span className="text-xs text-stone-400 italic">None</span>
@@ -172,7 +172,7 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
 
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2">
-                          <div className={`h-6 w-6 rounded-full ${reporterColors.bg} ${reporterColors.text} flex items-center justify-center text-[10px] font-bold flex-shrink-0`}>
+                          <div className={`h-6 w-6 rounded-full ${reporterColors.bg} ${reporterColors.text} flex items-center justify-center text-xs font-bold flex-shrink-0`}>
                             {getInitials(reporterName)}
                           </div>
                           <span className="text-xs text-stone-700">{reporterName}</span>
@@ -189,7 +189,7 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                           {issue.status === 'OPEN' && (isCreator || isManagerOrAdmin) && (
                             <button
                               onClick={() => onTransitionIssue(issue.id, { to: 'IN_REVIEW' })}
-                              className="px-2.5 py-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition-colors"
+                              className="px-2.5 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 transition-colors"
                             >
                               Triage
                             </button>
@@ -199,7 +199,7 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                           {issue.status === 'IN_REVIEW' && isManagerOrAdmin && (
                             <button
                               onClick={() => onTransitionIssue(issue.id, { to: 'RESOLVED' })}
-                              className="px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
+                              className="px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
                             >
                               Mark Resolved
                             </button>
@@ -209,7 +209,7 @@ export default function IssuesTab({ issues, tasks, currentUser, onCreateIssue, o
                           {issue.status === 'RESOLVED' && isManagerOrAdmin && (
                             <button
                               onClick={() => onTransitionIssue(issue.id, { to: 'CLOSED' })}
-                              className="px-2.5 py-1.5 text-[11px] font-semibold text-stone-500 bg-stone-100 hover:bg-stone-200 rounded-lg border border-stone-200 transition-colors"
+                              className="px-2.5 py-1.5 text-xs font-semibold text-stone-500 bg-stone-100 hover:bg-stone-200 rounded-lg border border-stone-200 transition-colors"
                             >
                               Close
                             </button>

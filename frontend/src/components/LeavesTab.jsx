@@ -16,7 +16,7 @@ function StatusPill({ status }) {
   };
   const labels = { PENDING: 'Pending Review', APPROVED: 'Approved', REJECTED: 'Declined', CANCELLED: 'Withdrawn' };
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold border ring-1 ${map[status] || 'bg-gray-100 text-gray-600 border-gray-200 ring-gray-100'}`}>
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold border ring-1 ${map[status] || 'bg-gray-100 text-gray-600 border-gray-200 ring-gray-100'}`}>
       <span className={`w-1.5 h-1.5 rounded-full inline-block ${
         status === 'PENDING' ? 'bg-amber-500' : status === 'APPROVED' ? 'bg-emerald-500' : status === 'REJECTED' ? 'bg-red-500' : 'bg-stone-400'
       }`} />
@@ -45,7 +45,7 @@ function BalanceCard({ balance }) {
         </div>
         <div className="text-right">
           <div className="text-2xl font-bold text-teal-800">{available}</div>
-          <div className="text-[10px] text-stone-400 uppercase tracking-wider">days available</div>
+          <div className="text-xs text-stone-400 uppercase tracking-wider">days available</div>
         </div>
       </div>
 
@@ -63,7 +63,7 @@ function BalanceCard({ balance }) {
             title={`${pending} pending`}
           />
         </div>
-        <div className="flex gap-3 text-[10px] text-stone-500">
+        <div className="flex gap-3 text-xs text-stone-500">
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-teal-600 inline-block" /> {used} used</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-amber-400 inline-block" /> {pending} pending</span>
           <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-sm bg-stone-200 inline-block" /> {allocated} total</span>
@@ -152,7 +152,7 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
               <button
                 key={s}
                 onClick={() => setFilterStatus(s)}
-                className={`px-3 py-1 text-[11px] font-semibold rounded-full border transition-colors ${
+                className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
                   filterStatus === s
                     ? 'bg-teal-800 text-white border-teal-800'
                     : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
@@ -204,12 +204,12 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                     <tr key={leave.id} className="hover:bg-stone-50 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-2.5">
-                          <div className={`h-7 w-7 rounded-full ${userColors.bg} ${userColors.text} flex items-center justify-center text-[10px] font-bold flex-shrink-0`}>
+                          <div className={`h-7 w-7 rounded-full ${userColors.bg} ${userColors.text} flex items-center justify-center text-xs font-bold flex-shrink-0`}>
                             {getInitials(memberName)}
                           </div>
                           <div>
                             <div className="text-xs font-semibold text-stone-800">{memberName}</div>
-                            {deptName && <div className="text-[10px] text-stone-400">{deptName}</div>}
+                            {deptName && <div className="text-xs text-stone-400">{deptName}</div>}
                           </div>
                         </div>
                       </td>
@@ -224,20 +224,20 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                         <div className="text-xs font-medium text-stone-800">
                           {formatFullDate(leave.startDate)}
                         </div>
-                        <div className="text-[10px] text-stone-400">
+                        <div className="text-xs text-stone-400">
                           → {formatFullDate(leave.endDate)}
                         </div>
                       </td>
 
                       <td className="py-3.5 px-3">
                         <div className="text-sm font-bold text-stone-800">{leave.daysCount ?? days}</div>
-                        <div className="text-[10px] text-stone-400">{days === 1 ? 'day' : 'days'}</div>
+                        <div className="text-xs text-stone-400">{days === 1 ? 'day' : 'days'}</div>
                       </td>
 
                       <td className="py-3.5 px-4 max-w-[180px]">
                         {leave.rejectionReason ? (
                           <div>
-                            <div className="text-[10px] text-red-500 font-semibold">Declined:</div>
+                            <div className="text-xs text-red-500 font-semibold">Declined:</div>
                             <div className="text-xs text-stone-600 line-clamp-2">{leave.rejectionReason}</div>
                           </div>
                         ) : (
@@ -256,13 +256,13 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                               <>
                                 <button
                                   onClick={() => onTransitionLeave(leave.id, { to: 'APPROVED' })}
-                                  className="px-3 py-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
+                                  className="px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 transition-colors"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   onClick={() => { setRejectingLeave(leave); setRejectionReason(''); }}
-                                  className="px-3 py-1.5 text-[11px] font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200 transition-colors"
+                                  className="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg border border-red-200 transition-colors"
                                 >
                                   Decline
                                 </button>
@@ -271,7 +271,7 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                             {isMyRequest && (
                               <button
                                 onClick={() => onTransitionLeave(leave.id, { to: 'CANCELLED' })}
-                                className="px-2.5 py-1.5 text-[11px] text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                className="px-2.5 py-1.5 text-xs text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                               >
                                 Withdraw
                               </button>
@@ -327,7 +327,7 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
                       />
                       <div>
                         <div className="text-xs font-semibold text-stone-800">{lt.name}</div>
-                        <div className="text-[10px] text-stone-400">{lt.description} · Up to {lt.maxDays} days/year</div>
+                        <div className="text-xs text-stone-400">{lt.description} · Up to {lt.maxDays} days/year</div>
                       </div>
                     </label>
                   ))}

@@ -122,13 +122,13 @@ export default function DocumentsTab({
                 <div>
                   <div className="flex justify-between items-start gap-2 mb-2">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border ${getCategoryBadge(
+                      className={`px-2 py-0.5 rounded text-xs font-semibold tracking-wider uppercase border ${getCategoryBadge(
                         doc.category
                       )}`}
                     >
                       {doc.category.replace('_', ' ')}
                     </span>
-                    <span className="text-[10px] font-medium text-[#71717A] bg-[#EAE2D7] px-1.5 py-0.5 rounded">
+                    <span className="text-xs font-medium text-[#71717A] bg-[#EAE2D7] px-1.5 py-0.5 rounded">
                       v{doc.version || 1}
                     </span>
                   </div>
@@ -152,7 +152,7 @@ export default function DocumentsTab({
                     >
                       {getInitials(doc.uploader?.name)}
                     </div>
-                    <span className="text-[11px] text-[#52525B] truncate max-w-[100px]">
+                    <span className="text-xs text-[#52525B] truncate max-w-[100px]">
                       {doc.uploader?.name || 'Team member'}
                     </span>
                   </div>
@@ -190,7 +190,7 @@ export default function DocumentsTab({
             <div className="flex justify-between items-start pb-4 border-b border-[#EAE3D7]">
               <div>
                 <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wider uppercase border ${getCategoryBadge(
+                  className={`px-2 py-0.5 rounded text-xs font-semibold tracking-wider uppercase border ${getCategoryBadge(
                     selectedDoc.category
                   )}`}
                 >

@@ -200,7 +200,7 @@ router.patch('/:id', authenticate, async (req, res, next) => {
       }
     }
     if (isManagerOrAdmin && assigneeId !== undefined) {
-      const normalizedAssignee = assigneeId ? parseInt(assigneeId, 10) : null;
+      const normalizedAssignee = assigneeId ? String(assigneeId).trim() : null;
       if (normalizedAssignee !== task.assigneeId) {
         task.assigneeId = normalizedAssignee;
         changes.push('assignee');

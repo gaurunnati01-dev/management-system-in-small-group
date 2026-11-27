@@ -17,7 +17,7 @@ function StatusPill({ status, overdue }) {
     SUBMITTED: 'In Review', COMPLETED: 'Completed', CANCELLED: 'Cancelled',
   };
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${overdue ? 'bg-red-50 text-red-700 border-red-300' : (map[status] || 'bg-gray-100 text-gray-600 border-gray-200')}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border ${overdue ? 'bg-red-50 text-red-700 border-red-300' : (map[status] || 'bg-gray-100 text-gray-600 border-gray-200')}`}>
       {overdue ? '⚠ Overdue' : (labels[status] || status)}
     </span>
   );
@@ -32,7 +32,7 @@ function PriorityBadge({ priority }) {
     URGENT: 'text-red-700 bg-red-50 border-red-300 font-bold',
   };
   return (
-    <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wide border ${map[priority] || 'text-gray-600 bg-gray-50 border-gray-200'}`}>
+    <span className={`px-2 py-0.5 rounded text-xs font-semibold uppercase tracking-wide border ${map[priority] || 'text-gray-600 bg-gray-50 border-gray-200'}`}>
       {priority}
     </span>
   );
@@ -44,7 +44,7 @@ function UserChip({ user, label }) {
   const colors = getAvatarColors(user.name);
   return (
     <div className="flex items-center gap-2">
-      <div className={`h-6 w-6 rounded-full ${colors.bg} ${colors.text} flex items-center justify-center text-[10px] font-bold flex-shrink-0`}>
+      <div className={`h-6 w-6 rounded-full ${colors.bg} ${colors.text} flex items-center justify-center text-xs font-bold flex-shrink-0`}>
         {getInitials(user.name)}
       </div>
       <span className="text-xs font-medium text-stone-800 truncate max-w-[100px]">{user.name}</span>
@@ -114,7 +114,7 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
             description: editDesc,
             priority: editPriority,
             dueDate: editDueDate || null,
-            assigneeId: editAssigneeId ? parseInt(editAssigneeId, 10) : null,
+            assigneeId: editAssigneeId || null,
           }
         : {
             description: editDesc,
@@ -341,7 +341,7 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
           {action === 'submit' && (
             <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 space-y-3">
               <div className="text-xs font-semibold text-violet-700">Submit for Review</div>
-              <p className="text-[11px] text-violet-600">Summarise what was completed and where deliverables are located.</p>
+              <p className="text-xs text-violet-600">Summarise what was completed and where deliverables are located.</p>
               <textarea
                 rows={3}
                 required
@@ -365,7 +365,7 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
           {action === 'rework' && isManagerOrAdmin && (
             <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 space-y-3">
               <div className="text-xs font-semibold text-orange-700">Request Rework</div>
-              <p className="text-[11px] text-orange-600">Describe what needs to be revised before this task can be approved.</p>
+              <p className="text-xs text-orange-600">Describe what needs to be revised before this task can be approved.</p>
               <textarea
                 rows={3}
                 required
@@ -404,7 +404,7 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
               <div className="flex gap-2 justify-end">
                 <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
                 <button
-                  onClick={() => { if (assigneeId) doTransition('ASSIGNED', { assigneeId: parseInt(assigneeId, 10) }); }}
+                  onClick={() => { if (assigneeId) doTransition('ASSIGNED', { assigneeId }); }}
                   className="px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg"
                 >
                   Assign
@@ -487,7 +487,7 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
   const handleCreate = async (e) => {
     e.preventDefault();
     if (!title.trim()) return;
-    await onCreateTask({ title, description, priority, dueDate: dueDate || null, assigneeId: assigneeId ? parseInt(assigneeId, 10) : null });
+    await onCreateTask({ title, description, priority, dueDate: dueDate || null, assigneeId: assigneeId || null });
     setTitle(''); setDescription(''); setPriority('MED'); setDueDate(''); setAssigneeId('');
     setShowCreateModal(false);
   };
@@ -545,12 +545,12 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
 
       {/* Filter Bar */}
       <div className="flex flex-wrap gap-2 items-center">
-        <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
+        <span className="text-xs font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
         {['ALL', 'DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED'].map(s => (
           <button
             key={s}
             onClick={() => setFilterStatus(s)}
-            className={`px-3 py-1 text-[11px] font-semibold rounded-full border transition-colors ${
+            className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
               filterStatus === s ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
             }`}
           >
@@ -650,7 +650,7 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
                           {task.status === 'ASSIGNED' && isAssignedToMe && (
                             <button
                               onClick={() => onTransitionTask(task.id, { to: 'IN_PROGRESS' })}
-                              className="px-2.5 py-1 text-[11px] font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200"
+                              className="px-2.5 py-1 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200"
                             >
                               Start
                             </button>
@@ -658,14 +658,14 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
                           {task.status === 'SUBMITTED' && isManagerOrAdmin && (
                             <button
                               onClick={() => onTransitionTask(task.id, { to: 'COMPLETED' })}
-                              className="px-2.5 py-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200"
+                              className="px-2.5 py-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200"
                             >
                               Approve
                             </button>
                           )}
                           <button
                             onClick={() => setSelectedTask(task)}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-stone-500 bg-stone-100 hover:bg-stone-200 rounded-lg border border-stone-200"
+                            className="px-2.5 py-1 text-xs font-semibold text-stone-500 bg-stone-100 hover:bg-stone-200 rounded-lg border border-stone-200"
                           >
                             Details →
                           </button>
