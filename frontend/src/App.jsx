@@ -137,6 +137,22 @@ export default function App() {
     }
   };
 
+  const handleUpdateTask = async (taskId, updates) => {
+    try {
+      setError(null);
+      const res = await api.request(`/tasks/${taskId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(updates),
+      });
+      await refreshAllData(currentUser);
+      showNotification('Task changes saved');
+      return res.data;
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  };
+
   // Leave Handlers
   const handleSubmitLeave = async (leaveData) => {
     try {
@@ -434,6 +450,7 @@ export default function App() {
               currentUser={currentUser}
               onCreateTask={handleCreateTask}
               onTransitionTask={handleTransitionTask}
+              onUpdateTask={handleUpdateTask}
             />
           )}
 

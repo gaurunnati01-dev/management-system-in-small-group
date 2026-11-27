@@ -277,4 +277,21 @@ describe('Pravāha — Enterprise Integration Test Suite', () => {
     expect(resList.status).toBe(200);
     expect(resList.body.data.length).toBeGreaterThan(0);
   });
+
+  it('12. Task Editing: Manager updates task details and saves revision', async () => {
+    const resEdit = await callApi(`/api/tasks/${createdTaskId}`, {
+      method: 'PATCH',
+      token: mgrToken,
+      body: JSON.stringify({
+        title: 'Implement Database RLS Policies (Verified)',
+        description: 'Updated scope with Postgres RLS verification notes',
+        priority: 'URGENT',
+      }),
+    });
+
+    expect(resEdit.status).toBe(200);
+    expect(resEdit.body.data.title).toBe('Implement Database RLS Policies (Verified)');
+    expect(resEdit.body.data.priority).toBe('URGENT');
+    expect(resEdit.body.data.events.some((e) => e.type === 'EDITED')).toBe(true);
+  });
 });

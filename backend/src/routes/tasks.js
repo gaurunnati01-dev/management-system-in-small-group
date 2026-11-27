@@ -155,6 +155,100 @@ router.post('/', authenticate, authorize(['Admin', 'Manager']), async (req, res,
   }
 });
 
+// PATCH /api/tasks/:id — Edit task details & save work
+router.patch('/:id', authenticate, async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { title, description, priority, dueDate, assigneeId } = req.body;
+
+    const task = await Task.findByPk(id);
+    if (!task) {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Task not found' } });
+    }
+
+    const { role, departmentId, id: userId } = req.user;
+    const isManagerOrAdmin = role === 'Admin' || role === 'Manager';
+
+    if (role === 'Staff' && task.assigneeId !== userId) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'You can only edit tasks assigned to you.' } });
+    }
+    if (role === 'Manager' && task.departmentId !== departmentId) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Task is outside your department.' } });
+    }
+    if (role === 'Viewer') {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'Viewers cannot edit tasks.' } });
+    }
+
+    const changes = [];
+    if (isManagerOrAdmin && title !== undefined && String(title).trim() !== '' && title !== task.title) {
+      task.title = String(title).trim();
+      changes.push('title');
+    }
+    if (description !== undefined && description !== task.description) {
+      task.description = description;
+      changes.push('description');
+    }
+    if (isManagerOrAdmin && priority !== undefined && ['LOW', 'MED', 'HIGH', 'URGENT'].includes(priority) && priority !== task.priority) {
+      task.priority = priority;
+      changes.push('priority');
+    }
+    if (isManagerOrAdmin && dueDate !== undefined) {
+      const normalizedDue = dueDate || null;
+      if (normalizedDue !== task.dueDate) {
+        task.dueDate = normalizedDue;
+        changes.push('dueDate');
+      }
+    }
+    if (isManagerOrAdmin && assigneeId !== undefined) {
+      const normalizedAssignee = assigneeId ? parseInt(assigneeId, 10) : null;
+      if (normalizedAssignee !== task.assigneeId) {
+        task.assigneeId = normalizedAssignee;
+        changes.push('assignee');
+      }
+    }
+
+    task.version += 1;
+    await task.save();
+
+    await TaskEvent.create({
+      taskId: task.id,
+      actorId: req.user.id,
+      type: 'EDITED',
+      fromValue: null,
+      toValue: null,
+      note: changes.length > 0 ? `Updated ${changes.join(', ')}` : 'Saved task details',
+    });
+
+    await recordAudit({
+      action: 'TASK_UPDATED',
+      resource: 'Task',
+      resourceId: task.id,
+      req,
+      details: { changes, version: task.version },
+    });
+
+    const updated = await Task.findByPk(task.id, {
+      include: [
+        { model: User, as: 'assignee', attributes: ['id', 'name', 'email'] },
+        { model: User, as: 'creator', attributes: ['id', 'name', 'email'] },
+        { model: Department, as: 'department', attributes: ['id', 'name'] },
+        {
+          model: TaskEvent,
+          as: 'events',
+          include: [{ model: User, as: 'actor', attributes: ['id', 'name'] }],
+        },
+      ],
+    });
+
+    return res.json({
+      message: 'Task updated successfully',
+      data: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /api/tasks/:id/transition — Execute validated workflow transition
 router.post('/:id/transition', authenticate, async (req, res, next) => {
   try {
