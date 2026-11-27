@@ -68,9 +68,11 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
   );
   const [editAssigneeId, setEditAssigneeId] = useState(initialTask.assigneeId || '');
 
-  const [feedbackNote, setFeedbackNote] = useState('');
-  const [action, setAction] = useState(null); // 'rework' | 'submit' | 'assign' | null
+  // Server-driven action panel state
+  const [activePanel, setActivePanel] = useState(null); // 'done' | 'reject' | 'assign' | null
+  const [panelNote, setPanelNote] = useState('');
   const [assigneeId, setAssigneeId] = useState(initialTask.assigneeId || '');
+  const [transitioning, setTransitioning] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -88,19 +90,22 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
         }
       })
       .catch(() => {})
-      .finally(() => {
-        if (active) setLoadingDetails(false);
-      });
+      .finally(() => { if (active) setLoadingDetails(false); });
     return () => { active = false; };
   }, [initialTask.id]);
 
   const isManagerOrAdmin = currentUser?.role === 'Manager' || currentUser?.role === 'Admin';
   const isAssignedToMe = task.assigneeId === currentUser?.id;
-  const canEdit = (isManagerOrAdmin || isAssignedToMe) && task.status !== 'CANCELLED';
+  const canEdit = (isManagerOrAdmin || isAssignedToMe) && task.status !== 'CANCELLED' && task.status !== 'COMPLETED';
 
   const doTransition = async (to, extra = {}) => {
-    await onTransition(task.id, { to, ...extra });
-    onClose();
+    setTransitioning(true);
+    try {
+      await onTransition(task.id, { to, ...extra });
+      onClose();
+    } finally {
+      setTransitioning(false);
+    }
   };
 
   const handleSaveEdit = async (e) => {
@@ -109,20 +114,10 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
     setSaving(true);
     try {
       const payload = isManagerOrAdmin
-        ? {
-            title: editTitle.trim(),
-            description: editDesc,
-            priority: editPriority,
-            dueDate: editDueDate || null,
-            assigneeId: editAssigneeId || null,
-          }
-        : {
-            description: editDesc,
-          };
+        ? { title: editTitle.trim(), description: editDesc, priority: editPriority, dueDate: editDueDate || null, assigneeId: editAssigneeId || null }
+        : { description: editDesc };
       const updated = await onUpdate(task.id, payload);
-      if (updated) {
-        setTask(updated);
-      }
+      if (updated) setTask(updated);
       setIsEditing(false);
     } finally {
       setSaving(false);
@@ -130,6 +125,25 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
   };
 
   const latestNote = task.workNote || task.events?.slice().reverse().find((e) => e.note)?.note;
+
+  // Server-driven transitions from GET /api/tasks/:id
+  const transitions = task.availableTransitions || [];
+
+  // Waiting message per status
+  const waitingMessage = {
+    SUBMITTED: 'Waiting for manager review…',
+    COMPLETED: 'This task is complete.',
+    CANCELLED: 'This task has been cancelled.',
+    DRAFT: 'Task is in draft — waiting to be assigned.',
+  }[task.status];
+
+  // Determine which transitions are present
+  const acceptTransition = transitions.find((t) => t.to === 'IN_PROGRESS' && t.label === 'Accept');
+  const doneTransition = transitions.find((t) => t.to === 'SUBMITTED');
+  const approveTransition = transitions.find((t) => t.to === 'COMPLETED');
+  const rejectTransition = transitions.find((t) => t.to === 'IN_PROGRESS' && t.label === 'Reject');
+  const assignTransition = transitions.find((t) => t.to === 'ASSIGNED');
+  const cancelTransition = transitions.find((t) => t.to === 'CANCELLED');
 
   return (
     <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
@@ -140,7 +154,7 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
             <div className="flex items-center gap-2 flex-wrap mb-2">
               <PriorityBadge priority={task.priority} />
               <StatusPill status={task.status} overdue={task.isOverdue} />
-              <span className="text-xs text-stone-400 font-mono">Task #{task.id}</span>
+              <span className="text-xs text-stone-400 font-mono">Task #{task.id?.slice(0, 8)}</span>
             </div>
             <h2 className="font-serif text-xl font-semibold text-stone-900 leading-snug">{task.title}</h2>
           </div>
@@ -251,7 +265,7 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
                   disabled={saving}
                   className="px-4 py-2 text-xs font-medium bg-[#1A4D4F] hover:bg-[#133A3C] text-white rounded-lg shadow-sm disabled:opacity-60"
                 >
-                  {saving ? 'Saving...' : 'Save Changes'}
+                  {saving ? 'Saving…' : 'Save Changes'}
                 </button>
               </div>
             </form>
@@ -337,56 +351,57 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
             </>
           )}
 
-          {/* Action panels — inline forms */}
-          {action === 'submit' && (
+          {/* ── Inline Action Panels (server-driven) ── */}
+          {activePanel === 'done' && (
             <div className="bg-violet-50 border border-violet-200 rounded-xl p-4 space-y-3">
-              <div className="text-xs font-semibold text-violet-700">Submit for Review</div>
-              <p className="text-xs text-violet-600">Summarise what was completed and where deliverables are located.</p>
+              <div className="text-xs font-semibold text-violet-700">Mark as Done</div>
+              <p className="text-xs text-violet-600">Optionally summarise what was completed before passing to review.</p>
               <textarea
                 rows={3}
-                required
-                placeholder="e.g. All tests passing; PR merged to staging. Report uploaded to Documents hub."
-                value={feedbackNote}
-                onChange={e => setFeedbackNote(e.target.value)}
+                placeholder="e.g. All tests passing; PR merged to staging."
+                value={panelNote}
+                onChange={e => setPanelNote(e.target.value)}
                 className="w-full bg-white border border-violet-300 rounded-lg px-3 py-2 text-xs text-stone-800 focus:ring-2 focus:ring-violet-500 resize-none"
               />
               <div className="flex gap-2 justify-end">
-                <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
+                <button onClick={() => setActivePanel(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
                 <button
-                  onClick={() => { if (feedbackNote.trim()) doTransition('SUBMITTED', { workNote: feedbackNote }); }}
-                  className="px-3 py-1.5 text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg"
+                  disabled={transitioning}
+                  onClick={() => doTransition('SUBMITTED', panelNote.trim() ? { workNote: panelNote } : {})}
+                  className="px-3 py-1.5 text-xs font-semibold bg-violet-600 hover:bg-violet-700 text-white rounded-lg disabled:opacity-60"
                 >
-                  Submit for Review
+                  {transitioning ? 'Submitting…' : 'Mark Done'}
                 </button>
               </div>
             </div>
           )}
 
-          {action === 'rework' && isManagerOrAdmin && (
+          {activePanel === 'reject' && (
             <div className="bg-orange-50 border border-orange-200 rounded-xl p-4 space-y-3">
-              <div className="text-xs font-semibold text-orange-700">Request Rework</div>
+              <div className="text-xs font-semibold text-orange-700">Reject & Send Back</div>
               <p className="text-xs text-orange-600">Describe what needs to be revised before this task can be approved.</p>
               <textarea
                 rows={3}
                 required
-                placeholder="e.g. The test coverage for edge cases is missing. Please add tests for null inputs."
-                value={feedbackNote}
-                onChange={e => setFeedbackNote(e.target.value)}
+                placeholder="e.g. Test coverage for edge cases is missing."
+                value={panelNote}
+                onChange={e => setPanelNote(e.target.value)}
                 className="w-full bg-white border border-orange-300 rounded-lg px-3 py-2 text-xs text-stone-800 focus:ring-2 focus:ring-orange-500 resize-none"
               />
               <div className="flex gap-2 justify-end">
-                <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
+                <button onClick={() => setActivePanel(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
                 <button
-                  onClick={() => { if (feedbackNote.trim()) doTransition('IN_PROGRESS', { workNote: feedbackNote }); }}
-                  className="px-3 py-1.5 text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white rounded-lg"
+                  disabled={transitioning || !panelNote.trim()}
+                  onClick={() => { if (panelNote.trim()) doTransition('IN_PROGRESS', { rejectionReason: panelNote }); }}
+                  className="px-3 py-1.5 text-xs font-semibold bg-orange-600 hover:bg-orange-700 text-white rounded-lg disabled:opacity-60"
                 >
-                  Send Back for Rework
+                  {transitioning ? 'Sending…' : 'Send Back for Rework'}
                 </button>
               </div>
             </div>
           )}
 
-          {action === 'assign' && isManagerOrAdmin && (
+          {activePanel === 'assign' && (
             <div className="bg-sky-50 border border-sky-200 rounded-xl p-4 space-y-3">
               <div className="text-xs font-semibold text-sky-700">Assign Task</div>
               <select
@@ -402,58 +417,92 @@ function TaskDetailModal({ task: initialTask, users, currentUser, onClose, onTra
                 ))}
               </select>
               <div className="flex gap-2 justify-end">
-                <button onClick={() => setAction(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
+                <button onClick={() => setActivePanel(null)} className="px-3 py-1.5 text-xs text-stone-500 hover:bg-stone-100 rounded-lg border border-stone-200">Cancel</button>
                 <button
+                  disabled={transitioning || !assigneeId}
                   onClick={() => { if (assigneeId) doTransition('ASSIGNED', { assigneeId }); }}
-                  className="px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg"
+                  className="px-3 py-1.5 text-xs font-semibold bg-sky-600 hover:bg-sky-700 text-white rounded-lg disabled:opacity-60"
                 >
-                  Assign
+                  {transitioning ? 'Assigning…' : 'Assign'}
                 </button>
               </div>
             </div>
           )}
         </div>
 
-        {/* Footer — Workflow Actions */}
-        <div className="p-4 border-t border-stone-100 bg-stone-50 rounded-b-2xl flex flex-wrap gap-2 justify-end">
-          {/* Staff actions */}
-          {task.status === 'ASSIGNED' && isAssignedToMe && (
-            <button onClick={() => doTransition('IN_PROGRESS')} className="px-3.5 py-2 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200">
-              Start Work
-            </button>
-          )}
-          {task.status === 'IN_PROGRESS' && (isAssignedToMe || isManagerOrAdmin) && action !== 'submit' && (
-            <button onClick={() => { setAction('submit'); setFeedbackNote(''); }} className="px-3.5 py-2 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200">
-              Submit for Review
-            </button>
-          )}
+        {/* Footer — Server-driven workflow actions */}
+        <div className="p-4 border-t border-stone-100 bg-stone-50 rounded-b-2xl">
+          {loadingDetails ? (
+            <div className="text-xs text-stone-400 text-right">Loading actions…</div>
+          ) : transitions.length === 0 && !isEditing ? (
+            <div className="text-xs text-stone-400 italic text-center py-1">
+              {waitingMessage || 'No actions available.'}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2 justify-end">
+              {/* Accept — Staff ASSIGNED → IN_PROGRESS */}
+              {acceptTransition && activePanel === null && (
+                <button
+                  disabled={transitioning}
+                  onClick={() => doTransition('IN_PROGRESS')}
+                  className="px-4 py-2 text-sm font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg border border-amber-200 disabled:opacity-60"
+                >
+                  ✓ Accept Task
+                </button>
+              )}
 
-          {/* Manager / Admin actions */}
-          {task.status === 'DRAFT' && isManagerOrAdmin && action !== 'assign' && (
-            <button onClick={() => setAction('assign')} className="px-3.5 py-2 text-xs font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200">
-              Assign Task
-            </button>
-          )}
-          {task.status === 'SUBMITTED' && isManagerOrAdmin && (
-            <>
-              <button
-                onClick={() => { setAction('rework'); setFeedbackNote(''); }}
-                className="px-3.5 py-2 text-xs font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg border border-orange-200"
-              >
-                Request Rework
-              </button>
-              <button
-                onClick={() => doTransition('COMPLETED')}
-                className="px-3.5 py-2 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200"
-              >
-                Approve & Complete
-              </button>
-            </>
-          )}
-          {['DRAFT', 'ASSIGNED', 'IN_PROGRESS'].includes(task.status) && isManagerOrAdmin && (
-            <button onClick={() => doTransition('CANCELLED')} className="px-3.5 py-2 text-xs text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg border border-stone-200 hover:border-red-200">
-              Cancel Task
-            </button>
+              {/* Done — Staff IN_PROGRESS → SUBMITTED (optional note panel) */}
+              {doneTransition && activePanel === null && (
+                <button
+                  onClick={() => { setActivePanel('done'); setPanelNote(''); }}
+                  className="px-4 py-2 text-sm font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg border border-violet-200"
+                >
+                  ✓ Mark Done
+                </button>
+              )}
+
+              {/* Assign — DRAFT → ASSIGNED (Manager/Admin) */}
+              {assignTransition && activePanel === null && (
+                <button
+                  onClick={() => setActivePanel('assign')}
+                  className="px-4 py-2 text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 rounded-lg border border-sky-200"
+                >
+                  Assign Task
+                </button>
+              )}
+
+              {/* Approve — SUBMITTED → COMPLETED (Manager/Admin) */}
+              {approveTransition && activePanel === null && (
+                <button
+                  disabled={transitioning}
+                  onClick={() => doTransition('COMPLETED')}
+                  className="px-4 py-2 text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg border border-emerald-200 disabled:opacity-60"
+                >
+                  ✓ Approve
+                </button>
+              )}
+
+              {/* Reject — SUBMITTED → IN_PROGRESS (Manager/Admin) */}
+              {rejectTransition && activePanel === null && (
+                <button
+                  onClick={() => { setActivePanel('reject'); setPanelNote(''); }}
+                  className="px-4 py-2 text-sm font-semibold text-orange-700 bg-orange-50 hover:bg-orange-100 rounded-lg border border-orange-200"
+                >
+                  Reject
+                </button>
+              )}
+
+              {/* Cancel — destructive (Manager/Admin only) */}
+              {cancelTransition && activePanel === null && (
+                <button
+                  disabled={transitioning}
+                  onClick={() => doTransition('CANCELLED')}
+                  className="px-4 py-2 text-sm text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg border border-stone-200 hover:border-red-200 disabled:opacity-60"
+                >
+                  Cancel Task
+                </button>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -466,7 +515,14 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedTask, setSelectedTask] = useState(null);
   const [filterPriority, setFilterPriority] = useState('ALL');
-  const [filterStatus, setFilterStatus] = useState('ALL');
+
+  // Role-scoped default: Manager lands on Review Queue, Staff lands on Active
+  const defaultFilter = currentUser?.role === 'Manager'
+    ? 'SUBMITTED'
+    : currentUser?.role === 'Staff'
+    ? 'ACTIVE'
+    : 'ALL';
+  const [filterStatus, setFilterStatus] = useState(defaultFilter);
 
   // Create form
   const [title, setTitle] = useState('');
@@ -480,7 +536,9 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
 
   const filteredTasks = tasks.filter(t => {
     if (filterPriority !== 'ALL' && t.priority !== filterPriority) return false;
-    if (filterStatus !== 'ALL' && t.status !== filterStatus) return false;
+    if (filterStatus === 'ALL') return true;
+    if (filterStatus === 'ACTIVE') return ['ASSIGNED', 'IN_PROGRESS'].includes(t.status);
+    if (t.status !== filterStatus) return false;
     return true;
   });
 
@@ -546,18 +604,28 @@ export default function TasksTab({ tasks, users, currentUser, onCreateTask, onTr
       {/* Filter Bar */}
       <div className="flex flex-wrap gap-2 items-center">
         <span className="text-xs font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
-        {['ALL', 'DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED'].map(s => (
-          <button
-            key={s}
-            onClick={() => setFilterStatus(s)}
-            className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
-              filterStatus === s ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
-            }`}
-          >
-            {s === 'ALL' ? 'All' : s === 'IN_PROGRESS' ? 'In Progress' : s === 'SUBMITTED' ? 'In Review' : s.charAt(0) + s.slice(1).toLowerCase()}
-            {s !== 'ALL' && statusCounts[s] ? <span className="ml-1 opacity-60">({statusCounts[s]})</span> : null}
-          </button>
-        ))}
+        {['ALL', 'ACTIVE', 'DRAFT', 'ASSIGNED', 'IN_PROGRESS', 'SUBMITTED', 'COMPLETED'].map(s => {
+          const count = s === 'ACTIVE'
+            ? tasks.filter(t => ['ASSIGNED', 'IN_PROGRESS'].includes(t.status)).length
+            : s !== 'ALL' ? (statusCounts[s] || 0) : null;
+          const label = {
+            ALL: 'All', ACTIVE: 'Active', DRAFT: 'Draft',
+            ASSIGNED: 'Assigned', IN_PROGRESS: 'In Progress',
+            SUBMITTED: 'In Review', COMPLETED: 'Completed',
+          }[s] || s;
+          return (
+            <button
+              key={s}
+              onClick={() => setFilterStatus(s)}
+              className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
+                filterStatus === s ? 'bg-teal-800 text-white border-teal-800' : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
+              }`}
+            >
+              {label}
+              {count ? <span className="ml-1 opacity-60">({count})</span> : null}
+            </button>
+          );
+        })}
         <select
           value={filterPriority}
           onChange={e => setFilterPriority(e.target.value)}

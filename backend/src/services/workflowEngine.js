@@ -21,21 +21,26 @@ const TASK_WORKFLOW = {
       scope: 'TEAM',
       requiredFields: ['assigneeId'],
       auditLabel: 'ASSIGN_TASK',
+      buttonLabel: 'Assign',
     },
     {
+      // Staff-only: Accept moves baton from ASSIGNED → IN_PROGRESS
       from: 'ASSIGNED',
       to: 'IN_PROGRESS',
-      allowedRoles: ['Admin', 'Manager', 'Staff'],
+      allowedRoles: ['Admin', 'Staff'],
       scope: 'OWN',
       auditLabel: 'START_TASK',
+      buttonLabel: 'Accept',
     },
     {
+      // Staff-only: Done moves baton from IN_PROGRESS → SUBMITTED (workNote optional)
       from: 'IN_PROGRESS',
       to: 'SUBMITTED',
       allowedRoles: ['Admin', 'Staff'],
       scope: 'OWN',
-      requiredFields: ['workNote'],
+      requiredFields: [],
       auditLabel: 'SUBMIT_FOR_REVIEW',
+      buttonLabel: 'Done',
     },
     {
       from: 'SUBMITTED',
@@ -43,6 +48,7 @@ const TASK_WORKFLOW = {
       allowedRoles: ['Admin', 'Manager'],
       scope: 'TEAM',
       auditLabel: 'APPROVE_TASK',
+      buttonLabel: 'Approve',
     },
     {
       from: 'SUBMITTED',
@@ -51,6 +57,7 @@ const TASK_WORKFLOW = {
       scope: 'TEAM',
       requiredFields: ['rejectionReason'],
       auditLabel: 'REJECT_TASK',
+      buttonLabel: 'Reject',
     },
     {
       from: 'DRAFT',
@@ -58,6 +65,7 @@ const TASK_WORKFLOW = {
       allowedRoles: ['Admin', 'Manager'],
       scope: 'TEAM',
       auditLabel: 'CANCEL_TASK',
+      buttonLabel: 'Cancel Task',
     },
     {
       from: 'ASSIGNED',
@@ -65,6 +73,7 @@ const TASK_WORKFLOW = {
       allowedRoles: ['Admin', 'Manager'],
       scope: 'TEAM',
       auditLabel: 'CANCEL_TASK',
+      buttonLabel: 'Cancel Task',
     },
     {
       from: 'IN_PROGRESS',
@@ -72,6 +81,7 @@ const TASK_WORKFLOW = {
       allowedRoles: ['Admin', 'Manager'],
       scope: 'TEAM',
       auditLabel: 'CANCEL_TASK',
+      buttonLabel: 'Cancel Task',
     },
     {
       from: 'SUBMITTED',
@@ -79,6 +89,7 @@ const TASK_WORKFLOW = {
       allowedRoles: ['Admin', 'Manager'],
       scope: 'TEAM',
       auditLabel: 'CANCEL_TASK',
+      buttonLabel: 'Cancel Task',
     },
   ],
 };
@@ -199,14 +210,25 @@ class WorkflowEngine {
 
   getAvailableTransitions(def, entity, entityScope, user) {
     const currentStatus = entity.status;
+    if (def.terminalStates.includes(currentStatus)) return [];
+
     const candidates = def.transitions.filter((t) => t.from === currentStatus);
+
+    // Admin sees ALL transitions from current state (universal bypass)
+    if (user.role === 'Admin') {
+      return candidates.map((t) => ({
+        to: t.to,
+        label: t.buttonLabel || t.auditLabel,
+        requiresFields: t.requiredFields || [],
+      }));
+    }
 
     return candidates
       .filter((t) => this.roleAllows(t, user))
       .filter((t) => this.scopeAllows(t.scope, user, entityScope))
       .map((t) => ({
         to: t.to,
-        label: t.auditLabel,
+        label: t.buttonLabel || t.auditLabel,
         requiresFields: t.requiredFields || [],
       }));
   }
@@ -218,19 +240,18 @@ class WorkflowEngine {
 
     const t = def.transitions.find((x) => x.from === entity.status && x.to === to);
     if (!t) {
-      // If user role is not even allowed to complete, return 403 Forbidden
-      if (to === 'COMPLETED' && user.role === 'Staff') {
-        throw new WorkflowError('FORBIDDEN_TRANSITION', 'Staff cannot approve/complete tasks.', 403);
-      }
       throw new WorkflowError('ILLEGAL_TRANSITION', `Cannot transition from ${entity.status} to ${to}.`, 400);
     }
 
-    if (!this.roleAllows(t, user)) {
-      throw new WorkflowError('FORBIDDEN_TRANSITION', 'Your role cannot perform this transition.', 403);
-    }
+    // Admin bypass: skip role and scope checks, only validate requiredFields
+    if (user.role !== 'Admin') {
+      if (!this.roleAllows(t, user)) {
+        throw new WorkflowError('FORBIDDEN_TRANSITION', 'Your role cannot perform this transition.', 403);
+      }
 
-    if (!this.scopeAllows(t.scope, user, entityScope)) {
-      throw new WorkflowError('FORBIDDEN_TRANSITION', 'This record is outside your scope.', 403);
+      if (!this.scopeAllows(t.scope, user, entityScope)) {
+        throw new WorkflowError('FORBIDDEN_TRANSITION', 'This record is outside your scope.', 403);
+      }
     }
 
     for (const field of t.requiredFields || []) {
