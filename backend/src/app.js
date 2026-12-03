@@ -1,4 +1,6 @@
 const express = require('express');
+const fs = require('fs');
+const path = require('path');
 const helmet = require('helmet');
 const cors = require('cors');
 const rateLimit = require('express-rate-limit');
@@ -78,6 +80,18 @@ app.use('/api/issues', issueRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/documents', documentRoutes);
+
+// Serve built frontend UI in unified deployments (e.g. Render)
+const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
+if (fs.existsSync(path.join(frontendDistDir, 'index.html'))) {
+  app.use(express.static(frontendDistDir));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api') || req.path === '/health') {
+      return next();
+    }
+    return res.sendFile(path.join(frontendDistDir, 'index.html'));
+  });
+}
 
 // 404 Handler
 app.use((req, res) => {
