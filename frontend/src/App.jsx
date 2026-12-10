@@ -98,6 +98,45 @@ export default function App() {
     }
   };
 
+  const handleQuickDemoLogin = async (email, password = 'Password123!') => {
+    setIsLoginMode(true);
+    setAuthEmail(email);
+    setAuthPassword(password);
+    setError(null);
+    try {
+      const res = await api.login(email, password);
+      api.setTokens(res.accessToken, res.refreshToken);
+      setCurrentUser(res.user);
+      await refreshAllData(res.user);
+      showNotification(`Signed in as ${res.user.name} (${res.user.role})`);
+    } catch (err) {
+      setError(err.message || 'Demo login failed.');
+    }
+  };
+
+  const handleExportCsv = async (domain) => {
+    try {
+      const base = import.meta.env.VITE_API_BASE_URL || '/api';
+      const token = localStorage.getItem('access_token');
+      const res = await fetch(`${base}/export/${domain}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      if (!res.ok) throw new Error('Failed to export CSV');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pravaha-${domain}-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showNotification(`Exported ${domain} CSV report`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleLogout = async () => {
     await api.logout();
     setCurrentUser(null);
@@ -351,39 +390,30 @@ export default function App() {
               </button>
             </div>
 
-            {/* Quick Demo Credentials */}
+            {/* Quick Demo Credentials (1-click sign-in) */}
             <div className="mt-6 pt-5 border-t border-[#EAE3D7] text-center">
               <span className="text-[11px] text-[#71717A] uppercase tracking-wider font-semibold block mb-2">
-                Quick Demo Accounts
+                1-Click Demo Role Sign-In
               </span>
               <div className="flex flex-wrap gap-2 justify-center text-[11px]">
                 <button
                   type="button"
-                  onClick={() => {
-                    setAuthEmail('admin@company.com');
-                    setAuthPassword('Password123!');
-                  }}
-                  className="px-2 py-1 bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] rounded text-[#1F2421]"
+                  onClick={() => handleQuickDemoLogin('admin@company.com')}
+                  className="px-2.5 py-1 bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] rounded font-medium text-[#1F2421] transition-colors"
                 >
                   Admin
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setAuthEmail('ravi@pravaha.internal');
-                    setAuthPassword('Password123!');
-                  }}
-                  className="px-2 py-1 bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] rounded text-[#1F2421]"
+                  onClick={() => handleQuickDemoLogin('ravi@pravaha.internal')}
+                  className="px-2.5 py-1 bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] rounded font-medium text-[#1F2421] transition-colors"
                 >
                   Manager (Ravi)
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setAuthEmail('ananya@pravaha.internal');
-                    setAuthPassword('Password123!');
-                  }}
-                  className="px-2 py-1 bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] rounded text-[#1F2421]"
+                  onClick={() => handleQuickDemoLogin('ananya@pravaha.internal')}
+                  className="px-2.5 py-1 bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] rounded font-medium text-[#1F2421] transition-colors"
                 >
                   Staff (Ananya)
                 </button>
@@ -441,8 +471,46 @@ export default function App() {
           </div>
         )}
 
+        {/* Executive Operations KPI Strip & CSV Export */}
+        <div className="px-4 sm:px-6 pt-5 pb-1 w-full">
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="bg-white border border-[#E7DFD5] rounded-xl p-3">
+              <div className="text-[11px] uppercase tracking-wider text-[#6B665E] font-semibold">Active Tasks</div>
+              <div className="text-xl font-bold text-[#1A4D4F] mt-0.5">{metrics.activeTasks ?? tasks.filter((t) => !['COMPLETED', 'CANCELLED'].includes(t.status)).length}</div>
+            </div>
+            <div className="bg-white border border-[#E7DFD5] rounded-xl p-3">
+              <div className="text-[11px] uppercase tracking-wider text-[#6B665E] font-semibold">Overdue SLA</div>
+              <div className="text-xl font-bold text-[#B45309] mt-0.5">{metrics.overdueTasks ?? 0}</div>
+            </div>
+            <div className="bg-white border border-[#E7DFD5] rounded-xl p-3">
+              <div className="text-[11px] uppercase tracking-wider text-[#6B665E] font-semibold">Pending Leaves</div>
+              <div className="text-xl font-bold text-[#1F2421] mt-0.5">{metrics.pendingLeaves ?? leaves.filter((l) => l.status === 'PENDING').length}</div>
+            </div>
+            <div className="bg-white border border-[#E7DFD5] rounded-xl p-3">
+              <div className="text-[11px] uppercase tracking-wider text-[#6B665E] font-semibold">Open Blockers</div>
+              <div className="text-xl font-bold text-[#B91C1C] mt-0.5">{metrics.openIssues ?? issues.filter((i) => !['CLOSED', 'RESOLVED'].includes(i.status)).length}</div>
+            </div>
+            <div className="bg-white border border-[#E7DFD5] rounded-xl p-3 flex items-center justify-between col-span-2 sm:col-span-1">
+              <div>
+                <div className="text-[11px] uppercase tracking-wider text-[#6B665E] font-semibold">Completed</div>
+                <div className="text-xl font-bold text-[#15803D] mt-0.5">{metrics.completedTasks ?? tasks.filter((t) => t.status === 'COMPLETED').length}</div>
+              </div>
+              {['tasks', 'leaves', 'issues'].includes(activeTab) && (
+                <button
+                  type="button"
+                  onClick={() => handleExportCsv(activeTab)}
+                  title={`Export ${activeTab} to CSV`}
+                  className="px-2.5 py-1.5 rounded-lg bg-[#FAF6F0] hover:bg-[#EAE2D7] border border-[#D5CCC0] text-[11px] font-semibold text-[#1A4D4F] transition-colors"
+                >
+                  Export CSV
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* Main Content Viewport */}
-        <main className="flex-1 px-4 sm:px-6 py-5 w-full">
+        <main className="flex-1 px-4 sm:px-6 py-4 w-full">
           {activeTab === 'tasks' && (
             <TasksTab
               tasks={tasks}

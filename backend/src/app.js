@@ -13,8 +13,10 @@ const issueRoutes = require('./routes/issues');
 const dashboardRoutes = require('./routes/dashboard');
 const userRoutes = require('./routes/users');
 const documentRoutes = require('./routes/documents');
+const exportRoutes = require('./routes/export');
 
 const app = express();
+app.set('trust proxy', 1);
 
 // 1. Insecure headers protection via Helmet
 app.use(helmet({
@@ -80,6 +82,7 @@ app.use('/api/issues', issueRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/documents', documentRoutes);
+app.use('/api/export', exportRoutes);
 
 // Serve built frontend UI in unified deployments (e.g. Render)
 const frontendDistDir = path.resolve(__dirname, '../../frontend/dist');
