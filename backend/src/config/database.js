@@ -26,7 +26,7 @@ module.exports = {
       }
     : {
         dialect: 'sqlite',
-        storage: process.env.SQLITE_STORAGE || './database.sqlite',
+        storage: process.env.SQLITE_STORAGE || (process.env.VERCEL ? '/tmp/database.sqlite' : './database.sqlite'),
         logging: false
       }
 };
