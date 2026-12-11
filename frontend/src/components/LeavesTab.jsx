@@ -144,24 +144,23 @@ export default function LeavesTab({ leaves, leaveBalances, currentUser, onSubmit
       )}
 
       {/* Requests Table */}
-      <div>
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-4">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400">Leave Requests</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(s => (
-              <button
-                key={s}
-                onClick={() => setFilterStatus(s)}
-                className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
-                  filterStatus === s
-                    ? 'bg-teal-800 text-white border-teal-800'
-                    : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
-                }`}
-              >
-                {s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()}
-              </button>
-            ))}
-          </div>
+      <div className="space-y-4">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-stone-400">Leave Requests</h3>
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-xs font-bold uppercase tracking-wider text-stone-400 mr-1">Filter:</span>
+          {['ALL', 'PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'].map(s => (
+            <button
+              key={s}
+              onClick={() => setFilterStatus(s)}
+              className={`px-3 py-1 text-xs font-semibold rounded-full border transition-colors ${
+                filterStatus === s
+                  ? 'bg-teal-800 text-white border-teal-800'
+                  : 'bg-white text-stone-500 border-stone-200 hover:border-stone-300'
+              }`}
+            >
+              {s === 'ALL' ? 'All' : s.charAt(0) + s.slice(1).toLowerCase()}
+            </button>
+          ))}
         </div>
 
         <div className="bg-white rounded-xl border border-stone-200 shadow-sm overflow-hidden">

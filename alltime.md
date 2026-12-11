@@ -9,7 +9,7 @@
 
 **Pravāha** (प्रवाह) comes from the Sanskrit word for *"flow"* or *"current"*.  
 **Tagline**: *"Where work flows."*  
-**Developer & Inventor**: UnnatiGaur  
+**Author & Engineer**: Unnati Gaur — SDE · Fullstack Developer · AI Engineer · Forward Deployed Engineer (FDE)  
 
 ### The Problem It Solves
 In most growing companies or organizations, daily operations turn into chaos:

@@ -3,7 +3,7 @@
 > **Live Deployment:** [pravaha-management-system.onrender.com](https://pravaha-management-system.onrender.com/) *(first load ~40s on Render free tier)*  
 > **Product**: Pravāha — from Sanskrit, meaning *"flow"* or *"current"*  
 > **Tagline**: *"Where work flows."*  
-> **Developer / Inventor**: UnnatiGaur  
+> **Author & Engineer**: Unnati Gaur — SDE · Fullstack Developer · AI Engineer · Forward Deployed Engineer (FDE)  
 > **Class of Invention**: Role-based organizational workflow and operations portal  
 
 ---
