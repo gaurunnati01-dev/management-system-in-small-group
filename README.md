@@ -64,7 +64,8 @@ npm run dev   # Opens dashboard on http://localhost:5173
 
 ---
 
-## 5. Demo Credentials
+## 5. Demo Access & Deployment
 
-- **Admin Account**: `admin@company.com` / `Password123!` (Role: `Admin`, Scope: Global)
-- **Living Knowledge Base**: Detailed architectural decisions, threat models, Pravāha 2.0 FDE rewrite, and trade-offs are documented continuously in [`alltime.md`](./alltime.md).
+- **Live App**: [`pravaha-management-system.onrender.com`](https://pravaha-management-system.onrender.com/)
+- **Interactive Demo**: Use the **1-click Demo Sign-In** cards on the login screen (`Admin`, `Manager`, `Staff`) or configure `DEMO_SEED_PASSWORD` in your `.env` (see `.env.example`).
+- **Environment Setup**: Copy `backend/.env.example` to `backend/.env` and set strong random `JWT_SECRET` and `REFRESH_TOKEN_SECRET` values before production deployment.

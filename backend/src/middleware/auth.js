@@ -2,9 +2,18 @@ const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const { RefreshToken } = require('../models');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-key-32-chars-at-least-super-safe';
+const resolveSecret = (envVarName) => {
+  const val = process.env[envVarName];
+  if (val && val.trim().length >= 16) return val.trim();
+  if (process.env.NODE_ENV !== 'test') {
+    console.warn(`⚠️ ${envVarName} is not configured; using ephemeral runtime secret.`);
+  }
+  return crypto.randomBytes(32).toString('hex');
+};
+
+const JWT_SECRET = resolveSecret('JWT_SECRET');
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '15m';
-const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || 'dev-refresh-secret-key-super-safe';
+const REFRESH_SECRET = resolveSecret('REFRESH_TOKEN_SECRET');
 const REFRESH_EXPIRES_IN = process.env.REFRESH_TOKEN_EXPIRES_IN || '7d';
 
 const hashToken = (token) => {

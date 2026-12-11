@@ -12,7 +12,14 @@ dist
 dist-ssr
 *.local
 *.sqlite
+*.sqlite3
+*.db
 .env
+.env.*
+!.env.example
+alltime.md
+lock.md
+docs/
 
 # Editor directories and files
 .vscode/*
